@@ -19,9 +19,10 @@ def glavnaya():
         spisok_html += f"""
         <li style="margin:8px 0;">
             <b>{stroka[1]}</b> | Логин: {stroka[2]} | Пароль: {stroka[3]}
-            <form action="/udalit" method="post" style="display:inline; margin-left:10px;">
+            <button type="button" onclick="navigator.clipboard.writeText('{stroka[3]}')" style="background:#89b4fa; border:none; padding:2px 8px; cursor:pointer; margin-left:10px;">Скопировать</button>
+            <form action="/udalit" method="post" style="display:inline; margin-left:6px;">
                 <input type="hidden" name="nomer" value="{stroka[0]}">
-                <button type="submit" style="background:#fab387; border:none; padding:2px 8px; cursor:pointer;">убрать</button>
+                <button type="submit" style="background:#fab387; border:none; padding:2px 8px; cursor:pointer;">Убрать</button>
             </form>
         </li>
         """
@@ -64,5 +65,16 @@ def udalit_parol(nomer: int = Form(...)):
 def info():
     return {"avtor": "finq-2013", "versiya": 2}
 
+@app.get("/statistika")
+def statistika():
+    baza = sqlite3.connect("passwords.db")
+    kursor = baza.cursor()
+    kursor.execute("CREATE TABLE IF NOT EXISTS akkaunty (sait TEXT, login TEXT, parol TEXT)")
+    kursor.execute("SELECT rowid, * FROM akkaunty")
+    dannye = kursor.fetchall()
+    baza.close()
+    return {"vsego_parolei": len(dannye)}
+
 if __name__ == "__main__":
+
     uvicorn.run("server:app", reload=True)
