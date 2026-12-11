@@ -1,8 +1,10 @@
 from fastapi import FastAPI, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 import sqlite3
+import os
+from dotenv import load_dotenv
 import uvicorn
-
+load_dotenv()
 app = FastAPI()
 
 @app.get("/", response_class=HTMLResponse)
@@ -66,7 +68,9 @@ def info():
     return {"avtor": "finq-2013", "versiya": 2}
 
 @app.get("/statistika")
-def statistika():
+def statistika(pin: str = ""):
+    if pin != os.getenv("ADMIN_PIN"):
+        return {"oshibka": "Неверный ПИН-код!"}
     baza = sqlite3.connect("passwords.db")
     kursor = baza.cursor()
     kursor.execute("CREATE TABLE IF NOT EXISTS akkaunty (sait TEXT, login TEXT, parol TEXT)")
