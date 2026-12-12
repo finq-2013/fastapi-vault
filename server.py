@@ -8,11 +8,11 @@ load_dotenv()
 app = FastAPI()
 
 @app.get("/", response_class=HTMLResponse)
-def glavnaya():
+def glavnaya(poisk: str = ""):
     baza = sqlite3.connect("passwords.db")
     kursor = baza.cursor()
     kursor.execute("CREATE TABLE IF NOT EXISTS akkaunty (sait TEXT, login TEXT, parol TEXT)")
-    kursor.execute("SELECT rowid, * FROM akkaunty")
+    kursor.execute("SELECT rowid, * FROM akkaunty WHERE sait LIKE ?", (f"%{poisk}%",))
     dannye = kursor.fetchall()
     baza.close()
 
@@ -32,7 +32,7 @@ def glavnaya():
     return f"""
     <html>
     <body style="background:#1e1e2e; color:#cdd6f4; font-family:Arial; padding:30px;">
-        <h2 style="color:#a6e3a1;">Хранилище паролей 2.0</h2>
+        <form action="/" method="get" style="margin-bottom:15px;"><input name="poisk" placeholder="Поиск игры..."><button type="submit">Найти</button> <a href="/" style="color:#89b4fa; margin-left:8px;">Сбросить</a></form>
         <form action="/dobavit" method="post">
             <input name="sait" placeholder="Сайт / Игра" required>
             <input name="login" placeholder="Логин" required>
