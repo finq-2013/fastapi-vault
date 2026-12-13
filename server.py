@@ -32,6 +32,7 @@ def glavnaya(poisk: str = ""):
     return f"""
     <html>
     <body style="background:#1e1e2e; color:#cdd6f4; font-family:Arial; padding:30px;">
+    <h2 style="color:#a6e3a1;">Хранилище паролей 2.0 (Записей: {len(dannye)})</h2>
         <form action="/" method="get" style="margin-bottom:15px;"><input name="poisk" placeholder="Поиск игры..."><button type="submit">Найти</button> <a href="/" style="color:#89b4fa; margin-left:8px;">Сбросить</a></form>
         <form action="/dobavit" method="post">
             <input name="sait" placeholder="Сайт / Игра" required>
