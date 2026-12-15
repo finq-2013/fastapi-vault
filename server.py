@@ -17,39 +17,59 @@ kursor.execute("CREATE TABLE IF NOT EXISTS akkaunty (sait TEXT, login TEXT, paro
 baza.commit()
 
 @app.get("/", response_class=HTMLResponse)
-def glavnaya(poisk: str = "", gen: int = 0):
+def glavnaya(pin: str = "", poisk: str = "", gen: int = 0):
+    if pin != SECRET_PIN:
+        oshibka = "<p style='color:#ff6b8b; font-weight:bold;'>Неверный PIN-код!</p>" if pin != "" else ""
+        return f"""
+        <html>
+        <body style="background:#181825; color:#ffffff; font-family:Arial; font-size:18px; padding:50px; text-align:center;">
+            <h2 style="color:#a6e3a1; font-size:28px;">Хранилище паролей 2.0 🔒</h2>
+            <p>Введи мастер-PIN, чтобы открыть доступ:</p>
+            <form action="/" method="get">
+                <input type="password" name="pin" placeholder="PIN-код" required style="padding:10px; font-size:18px; border-radius:6px; border:none;">
+                <button type="submit" style="background:#a6e3a1; color:#11111b; font-weight:bold; font-size:18px; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;">Войти</button>
+            </form>
+            {oshibka}
+        </body>
+        </html>
+        """
+
     kursor.execute("SELECT rowid, * FROM akkaunty WHERE sait LIKE ?", (f"%{poisk}%",))
     dannye = kursor.fetchall()
 
     noviy_parol = "".join(random.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$", k=12)) if gen == 1 else ""
-    podskazka = f"<p style='color:#a6e3a1;'>Сгенерированный пароль: <b>{noviy_parol}</b></p>" if noviy_parol else ""
+    podskazka = f"<p style='color:#a6e3a1; font-size:19px;'>Сгенерированный пароль: <b>{noviy_parol}</b></p>" if noviy_parol else ""
 
     spisok_html = ""
     for stroka in dannye:
         spisok_html += f"""
-        <div style="background:#313244; padding:10px; margin:8px 0; border-radius:8px;">
-            <b>{stroka[1]}</b> | Логин: {stroka[2]} | Пароль: {stroka[3]}
-            <button type="button" onclick="navigator.clipboard.writeText('{stroka[3]}')" style="background:#89b4fa; border:none; padding:4px 8px; cursor:pointer; margin-left:10px;">Копировать</button>
-            <a href="/udalit/{stroka[0]}" style="color:#f38ba8; margin-left:15px;">Удалить</a>
+        <div style="background:#45475a; color:#ffffff; font-size:18px; padding:14px; margin:10px 0; border-radius:8px;">
+            <b style="color:#f9e2af;">{stroka[1]}</b> | Логин: <b>{stroka[2]}</b> | Пароль:
+            <input type="password" id="p_{stroka[0]}" value="{stroka[3]}" readonly style="background:#313244; border:none; border-radius:4px; padding:4px 8px; color:#ffffff; font-size:18px; width:140px;">
+            <button type="button" onclick="let x=document.getElementById('p_{stroka[0]}'); x.type=(x.type==='password'?'text':'password');" style="background:#f9e2af; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:6px 10px; border-radius:5px; cursor:pointer; margin-left:6px;">👁</button>
+            <button type="button" onclick="navigator.clipboard.writeText('{stroka[3]}')" style="background:#89b4fa; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; margin-left:6px;">Копировать</button>
+            <a href="/udalit/{stroka[0]}?pin={pin}" style="color:#ff87a2; font-weight:bold; margin-left:15px; text-decoration:none;">Удалить</a>
         </div>
         """
 
     return f"""
     <html>
-    <body style="background:#1e1e2e; color:#cdd6f4; font-family:Arial; padding:30px;">
-        <h2 style="color:#a6e3a1;">Хранилище паролей 2.0 (Записей: {len(dannye)})</h2>
-        <form action="/" method="get" style="margin-bottom:15px;">
-            <input name="poisk" value="{poisk}" placeholder="Поиск игры...">
-            <button type="submit" style="background:#89b4fa; border:none; padding:5px 10px; cursor:pointer;">Найти</button>
-            <a href="/" style="color:#89b4fa; margin-left:8px;">Сбросить</a>
-            <a href="/?gen=1" style="color:#a6e3a1; margin-left:15px;">Сгенерировать пароль</a>
+    <body style="background:#181825; color:#ffffff; font-family:Arial; font-size:18px; padding:30px;">
+        <h2 style="color:#a6e3a1; font-size:26px;">Хранилище паролей 2.0 (Записей: {len(dannye)}) <a href="/" style="font-size:16px; color:#ff87a2; margin-left:15px;">🔒 Заблокировать</a></h2>
+        <form action="/" method="get" style="margin-bottom:18px;">
+            <input type="hidden" name="pin" value="{pin}">
+            <input name="poisk" value="{poisk}" placeholder="Поиск игры..." style="padding:8px; font-size:16px; border-radius:5px; border:none;">
+            <button type="submit" style="background:#89b4fa; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:8px 14px; border-radius:5px; cursor:pointer;">Найти</button>
+            <a href="/?pin={pin}" style="color:#94e2d5; font-weight:bold; margin-left:12px;">Сбросить</a>
+            <a href="/?pin={pin}&gen=1" style="color:#a6e3a1; font-weight:bold; margin-left:16px;">Сгенерировать пароль</a>
         </form>
         {podskazka}
-        <form action="/dobavit" method="post" style="margin-bottom:20px;">
-            <input name="sait" placeholder="Игра или сайт" required>
-            <input name="login" placeholder="Логин" required>
-            <input name="parol" value="{noviy_parol}" placeholder="Пароль" required>
-            <button type="submit" style="background:#a6e3a1; border:none; padding:5px 12px; cursor:pointer;">Сохранить</button>
+        <form action="/dobavit" method="post" style="margin-bottom:22px;">
+            <input type="hidden" name="pin" value="{pin}">
+            <input name="sait" placeholder="Игра или сайт" required style="padding:8px; font-size:16px; border-radius:5px; border:none;">
+            <input name="login" placeholder="Логин" required style="padding:8px; font-size:16px; border-radius:5px; border:none;">
+            <input name="parol" value="{noviy_parol}" placeholder="Пароль" required style="padding:8px; font-size:16px; border-radius:5px; border:none;">
+            <button type="submit" style="background:#a6e3a1; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:8px 16px; border-radius:5px; cursor:pointer;">Сохранить</button>
         </form>
         {spisok_html}
     </body>
@@ -57,16 +77,18 @@ def glavnaya(poisk: str = "", gen: int = 0):
     """
 
 @app.post("/dobavit")
-def dobavit(sait: str = Form(...), login: str = Form(...), parol: str = Form(...)):
-    kursor.execute("INSERT INTO akkaunty VALUES (?, ?, ?)", (sait, login, parol))
-    baza.commit()
-    return RedirectResponse("/", status_code=303)
+def dobavit(pin: str = Form(...), sait: str = Form(...), login: str = Form(...), parol: str = Form(...)):
+    if pin == SECRET_PIN:
+        kursor.execute("INSERT INTO akkaunty VALUES (?, ?, ?)", (sait, login, parol))
+        baza.commit()
+    return RedirectResponse(f"/?pin={pin}", status_code=303)
 
 @app.get("/udalit/{id_zapisi}")
-def udalit(id_zapisi: int):
-    kursor.execute("DELETE FROM akkaunty WHERE rowid = ?", (id_zapisi,))
-    baza.commit()
-    return RedirectResponse("/", status_code=303)
+def udalit(id_zapisi: int, pin: str = ""):
+    if pin == SECRET_PIN:
+        kursor.execute("DELETE FROM akkaunty WHERE rowid = ?", (id_zapisi,))
+        baza.commit()
+    return RedirectResponse(f"/?pin={pin}", status_code=303)
 
 @app.get("/info")
 def info():
