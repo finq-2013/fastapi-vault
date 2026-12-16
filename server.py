@@ -37,17 +37,28 @@ def glavnaya(pin: str = "", poisk: str = "", gen: int = 0):
     kursor.execute("SELECT rowid, * FROM akkaunty WHERE sait LIKE ?", (f"%{poisk}%",))
     dannye = kursor.fetchall()
 
+    kursor.execute("SELECT parol FROM akkaunty")
+    vse_paroli = [p[0] for p in kursor.fetchall()]
+
     noviy_parol = "".join(random.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$", k=12)) if gen == 1 else ""
     podskazka = f"<p style='color:#a6e3a1; font-size:19px;'>Сгенерированный пароль: <b>{noviy_parol}</b></p>" if noviy_parol else ""
 
     spisok_html = ""
     for stroka in dannye:
+        sila = "<span style='color:#a6e3a1;'>[Надёжный]</span>" if len(stroka[3]) >= 10 else "<span style='color:#fab387;'>[Короткий]</span>"
+        povtor = "<span style='color:#ff6b8b; font-weight:bold; margin-left:6px;'>[⚠️ Повтор!]</span>" if vse_paroli.count(stroka[3]) > 1 else ""
         spisok_html += f"""
         <div style="background:#45475a; color:#ffffff; font-size:18px; padding:14px; margin:10px 0; border-radius:8px;">
             <b style="color:#f9e2af;">{stroka[1]}</b> | Логин: <b>{stroka[2]}</b> | Пароль:
             <input type="password" id="p_{stroka[0]}" value="{stroka[3]}" readonly style="background:#313244; border:none; border-radius:4px; padding:4px 8px; color:#ffffff; font-size:18px; width:140px;">
+            {sila}{povtor}
             <button type="button" onclick="let x=document.getElementById('p_{stroka[0]}'); x.type=(x.type==='password'?'text':'password');" style="background:#f9e2af; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:6px 10px; border-radius:5px; cursor:pointer; margin-left:6px;">👁</button>
-            <button type="button" onclick="navigator.clipboard.writeText('{stroka[3]}')" style="background:#89b4fa; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; margin-left:6px;">Копировать</button>
+            <button type="button" onclick="navigator.clipboard.writeText('{stroka[3]}'); this.innerText='✓ Готово!'; setTimeout(()=>this.innerText='Копировать', 1500);" style="background:#89b4fa; color:#11111b; font-weight:bold; font-size:16px; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; margin-left:6px;">Копировать</button>
+            <form action="/izmenit/{stroka[0]}" method="post" style="display:inline; margin-left:10px;">
+                <input type="hidden" name="pin" value="{pin}">
+                <input name="noviy" placeholder="Новый пароль" required style="padding:5px; font-size:15px; border-radius:4px; border:none; width:130px;">
+                <button type="submit" style="background:#cba6f7; color:#11111b; font-weight:bold; font-size:15px; border:none; padding:6px 10px; border-radius:5px; cursor:pointer;">Обновить</button>
+            </form>
             <a href="/udalit/{stroka[0]}?pin={pin}" style="color:#ff87a2; font-weight:bold; margin-left:15px; text-decoration:none;">Удалить</a>
         </div>
         """
@@ -80,6 +91,13 @@ def glavnaya(pin: str = "", poisk: str = "", gen: int = 0):
 def dobavit(pin: str = Form(...), sait: str = Form(...), login: str = Form(...), parol: str = Form(...)):
     if pin == SECRET_PIN:
         kursor.execute("INSERT INTO akkaunty VALUES (?, ?, ?)", (sait, login, parol))
+        baza.commit()
+    return RedirectResponse(f"/?pin={pin}", status_code=303)
+
+@app.post("/izmenit/{id_zapisi}")
+def izmenit(id_zapisi: int, pin: str = Form(...), noviy: str = Form(...)):
+    if pin == SECRET_PIN:
+        kursor.execute("UPDATE akkaunty SET parol = ? WHERE rowid = ?", (noviy, id_zapisi))
         baza.commit()
     return RedirectResponse(f"/?pin={pin}", status_code=303)
 
